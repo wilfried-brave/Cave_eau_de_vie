@@ -1,0 +1,368 @@
+// ═══════════════════════════════════════════════════════════
+//  PRISMA SCHEMA — Cave Eau de Vie
+//  Base de données : PostgreSQL (ou MySQL selon votre config)
+//  Commandes utiles :
+//    npx prisma migrate dev --name init   → créer les tables
+//    npx prisma studio                    → interface visuelle
+//    npx prisma generate                  → régénérer le client
+// ═══════════════════════════════════════════════════════════
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────
+//  UTILISATEUR
+// ─────────────────────────────────────────────────────────
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String                         // Hash bcrypt
+  phone     String?
+  city      String?
+  birthday  DateTime?
+  role      Role     @default(CLIENT)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  addresses      Address[]
+  orders         Order[]
+  cart           Cart?
+  favorites      Favorite[]
+  reviews        Review[]
+  notifications  Notification[]
+  refreshTokens  RefreshToken[]
+  passwordResets PasswordReset[]
+
+  @@map("users")
+}
+
+enum Role {
+  CLIENT
+  ADMIN
+}
+
+// ─────────────────────────────────────────────────────────
+//  TOKENS D'AUTHENTIFICATION
+// ─────────────────────────────────────────────────────────
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("refresh_tokens")
+}
+
+// ─────────────────────────────────────────────────────────
+//  RÉINITIALISATION DE MOT DE PASSE
+// ─────────────────────────────────────────────────────────
+model PasswordReset {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique                // Token UUID envoyé par email
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("password_resets")
+}
+
+// ─────────────────────────────────────────────────────────
+//  ADRESSE DE LIVRAISON
+// ─────────────────────────────────────────────────────────
+model Address {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label        String                        // ex: "Domicile", "Bureau"
+  street       String
+  city         String
+  phone        String
+  instructions String?                       // Instructions au livreur
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  orders Order[]
+
+  @@map("addresses")
+}
+
+// ─────────────────────────────────────────────────────────
+//  CATÉGORIE PRODUIT
+// ─────────────────────────────────────────────────────────
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  slug        String    @unique               // ex: "vins-rouges"
+  description String?
+  image       String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+
+  products Product[]
+
+  @@map("categories")
+}
+
+// ─────────────────────────────────────────────────────────
+//  PRODUIT (vin, spiritueux, coffret…)
+// ─────────────────────────────────────────────────────────
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  description String?  @db.Text
+  price       Float                           // Prix en FCFA
+  oldPrice    Float?                          // Prix barré si promo
+  stock       Int      @default(0)
+  isActive    Boolean  @default(true)
+  isFeatured  Boolean  @default(false)        // Mis en avant homepage
+  badge       String?                         // "Nouveau", "Promo"…
+
+  // Infos œnologiques
+  region      String?                         // ex: "Bordeaux · France"
+  country     String?
+  type        String?                         // "rouge", "whisky"…
+  vintage     String?                         // Millésime
+  volume      String?                         // "75cl"
+  alcohol     Float?                          // Degré alcool
+  grapes      String?                         // Cépages
+  aging       String?                         // Élevage
+  temperature String?                         // Température de service
+  keepUntil   String?                         // Garde
+
+  // SEO
+  metaTitle       String?
+  metaDescription String?
+
+  categoryId Int
+  category   Category  @relation(fields: [categoryId], references: [id])
+  images     ProductImage[]
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+  favorites  Favorite[]
+  reviews    Review[]
+  tastingNotes TastingNote[]
+  foodPairings FoodPairing[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("products")
+}
+
+// ─────────────────────────────────────────────────────────
+//  IMAGES PRODUIT
+// ─────────────────────────────────────────────────────────
+model ProductImage {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String?
+  isMain    Boolean @default(false)
+  order     Int     @default(0)
+
+  @@map("product_images")
+}
+
+// ─────────────────────────────────────────────────────────
+//  NOTES DE DÉGUSTATION
+// ─────────────────────────────────────────────────────────
+model TastingNote {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  label     String  // "À l'œil", "Au nez", "En bouche"
+  text      String  @db.Text
+
+  @@map("tasting_notes")
+}
+
+// ─────────────────────────────────────────────────────────
+//  ACCORDS METS & VINS
+// ─────────────────────────────────────────────────────────
+model FoodPairing {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  emoji     String
+  label     String
+
+  @@map("food_pairings")
+}
+
+// ─────────────────────────────────────────────────────────
+//  FAVORIS
+// ─────────────────────────────────────────────────────────
+model Favorite {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])              // Un favori par produit par user
+  @@map("favorites")
+}
+
+// ─────────────────────────────────────────────────────────
+//  AVIS CLIENTS
+// ─────────────────────────────────────────────────────────
+model Review {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  rating    Int                               // 1 à 5
+  comment   String?  @db.Text
+  isVisible Boolean  @default(false)          // Modération admin
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])              // Un avis par produit par user
+  @@map("reviews")
+}
+
+// ─────────────────────────────────────────────────────────
+//  PANIER
+// ─────────────────────────────────────────────────────────
+model Cart {
+  id        Int        @id @default(autoincrement())
+  userId    Int        @unique
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@map("carts")
+}
+
+model CartItem {
+  id        Int     @id @default(autoincrement())
+  cartId    Int
+  cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int     @default(1)
+  price     Float                            // Prix au moment de l'ajout
+
+  @@unique([cartId, productId])
+  @@map("cart_items")
+}
+
+// ─────────────────────────────────────────────────────────
+//  COMMANDE
+// ─────────────────────────────────────────────────────────
+model Order {
+  id            Int         @id @default(autoincrement())
+  reference     String      @unique          // ex: "EDV-2025-1001"
+  userId        Int
+  user          User        @relation(fields: [userId], references: [id])
+  addressId     Int?
+  address       Address?    @relation(fields: [addressId], references: [id])
+
+  status        OrderStatus @default(EN_ATTENTE)
+  paymentMethod String                       // "MTN Money", "Orange Money"…
+  paymentStatus PaymentStatus @default(EN_ATTENTE)
+
+  subtotal      Float                        // Sous-total avant réductions
+  discount      Float       @default(0)      // Réduction appliquée
+  deliveryCost  Float       @default(0)      // Frais de livraison
+  total         Float                        // Total final
+
+  notes         String?                      // Notes du client
+  items         OrderItem[]
+  tracking      OrderTracking[]
+
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  name      String                           // Nom au moment de la commande
+  price     Float                            // Prix au moment de la commande
+  quantity  Int
+
+  @@map("order_items")
+}
+
+enum OrderStatus {
+  EN_ATTENTE
+  CONFIRMEE
+  EN_PREPARATION
+  EN_LIVRAISON
+  LIVRE
+  ANNULEE
+  REMBOURSE
+}
+
+enum PaymentStatus {
+  EN_ATTENTE
+  PAYE
+  ECHOUE
+  REMBOURSE
+}
+
+// ─────────────────────────────────────────────────────────
+//  SUIVI DE LIVRAISON
+// ─────────────────────────────────────────────────────────
+model OrderTracking {
+  id        Int         @id @default(autoincrement())
+  orderId   Int
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus
+  message   String                           // Description de l'étape
+  location  String?                          // Lieu (ex: "Entrepôt Yaoundé")
+  createdAt DateTime    @default(now())
+
+  @@map("order_tracking")
+}
+
+// ─────────────────────────────────────────────────────────
+//  NEWSLETTER
+// ─────────────────────────────────────────────────────────
+model Newsletter {
+  id          Int      @id @default(autoincrement())
+  email       String   @unique
+  isActive    Boolean  @default(true)
+  subscribedAt DateTime @default(now())
+
+  @@map("newsletter")
+}
+
+// ─────────────────────────────────────────────────────────
+//  NOTIFICATION
+// ─────────────────────────────────────────────────────────
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   @default("info")        // "info", "success", "warning"
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("notifications")
+}
