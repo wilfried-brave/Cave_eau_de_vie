@@ -85,7 +85,7 @@
               <button
                 v-for="(img, i) in product.images"
                 :key="i"
-                @click="activeImage = i"
+                @click="activeImage = i as number"
                 class="w-16 h-16 rounded-lg overflow-hidden border-2 transition-all duration-200 cursor-pointer"
                 :class="i === activeImage ? 'border-gold-400' : 'border-cave-100 hover:border-cave-300'"
               >
@@ -465,6 +465,27 @@ import { useCartStore } from '@/stores/cart'
 
 defineOptions({ name: 'ProductView' })
 
+interface Product {
+  id: number
+  name: string
+  typeLabel: string
+  region: string
+  detail: string
+  price: number
+  oldPrice: number | null
+  stars: number
+  reviews: number
+  stock: number
+  badge?: string
+  images: string[]
+  description: string
+  tastingNotes: Array<{ label: string; text: string }>
+  quickSpecs: Array<{ label: string; value: string }>
+  fullSpecs: Array<{ label: string; value: string }>
+  foodPairings: Array<{ emoji: string; label: string }>
+  avis: Array<{ id: number; name: string; initials: string; stars: number; date: string; text: string }>
+}
+
 const route     = useRoute()
 const router    = useRouter()
 const cartStore = useCartStore()
@@ -502,7 +523,7 @@ const ratingBars = [
 
 // ── Mock produits ──────────────────────────────────────────────
 // 🔌 Remplacer par : const { data } = await productService.getById(route.params.id)
-const MOCK_PRODUCTS: Record<number, any> = {
+const MOCK_PRODUCTS: Record<number, Product> = {
   1: {
     id: 1, name: 'Château Margaux Premier Cru', typeLabel: 'Vin Rouge',
     region: 'Bordeaux · France', detail: 'Millésime 2018 · 75cl · AOC Margaux',

@@ -548,7 +548,7 @@ const typeLabels: Record<string, string> = {
 
 const pageTitle = computed(() => {
   if (searchQuery.value) return `Résultats pour "${searchQuery.value}"`
-  if (activeFilters.type?.length === 1) return typeLabels[activeFilters.type[0]] || 'Notre Cave'
+  if (activeFilters.type?.length === 1) return typeLabels[activeFilters.type[0]!] || 'Notre Cave'
   return 'Notre Cave'
 })
 const breadcrumbLabel = computed(() => pageTitle.value)
@@ -620,10 +620,10 @@ const filteredProducts = computed(() => {
     )
   }
   // Filtres checkbox
-  if (activeFilters.type.length)
-    result = result.filter(p => activeFilters.type.includes(p.type))
-  if (activeFilters.pays.length)
-    result = result.filter(p => activeFilters.pays.includes(p.pays))
+  if (activeFilters.type?.length)
+    result = result.filter(p => activeFilters.type!.includes(p.type))
+  if (activeFilters.pays?.length)
+    result = result.filter(p => activeFilters.pays!.includes(p.pays))
 
   // Prix
   result = result.filter(p =>
@@ -672,7 +672,7 @@ watch([filteredProducts], () => { currentPage.value = 1 })
 function goToProduct(id: number) {
   router.push(`/produit/${id}`)
 }
-function addToCart(product: any) {
+function addToCart(product: { id: number; name: string; price: number; image: string }) {
   cartStore.addItem(product)
   showToast.value = true
   setTimeout(() => { showToast.value = false }, 2500)

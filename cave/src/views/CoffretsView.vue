@@ -196,10 +196,9 @@
             <!-- Favoris -->
             <button
               @click.stop="toggleFavorite(coffret)"
-              class="absolute top-3 right-3 w-8 h-8 rounded-full bg-cave-900/60
-                     flex items-center justify-center border border-cave-600/40
-                     hover:border-gold-400/50 transition-all duration-200
-                     bg-transparent cursor-pointer"
+              class="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center border border-cave-600/40
+                     hover:bg-cave-900/80 hover:border-gold-400/50 transition-all duration-200
+                     cursor-pointer"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                    :class="coffret.isFavorite ? 'text-gold-400 fill-current' : 'text-cave-400'">
@@ -320,10 +319,10 @@
                  class="w-full h-full object-cover" />
             <div class="absolute inset-0 bg-gradient-to-t from-cave-800 via-transparent to-transparent" />
             <button @click="selectedCoffret = null"
-                    class="absolute top-4 right-4 w-9 h-9 bg-cave-900/70 rounded-full
+                    class="absolute top-4 right-4 w-9 h-9 rounded-full
                            flex items-center justify-center text-cave-300 hover:text-gold-400
-                           border border-cave-600/40 hover:border-gold-400/50
-                           transition-all duration-200 bg-transparent cursor-pointer">
+                           border border-cave-600/40 hover:border-gold-400/50 hover:bg-cave-900/70
+                           transition-all duration-200 cursor-pointer">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
               </svg>

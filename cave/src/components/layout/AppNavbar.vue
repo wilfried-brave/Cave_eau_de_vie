@@ -330,8 +330,8 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
-import { useCartStore } from '@/stores/cart'
+import { useAuthStore } from '@/stores/auth.js'
+import { useCartStore } from '@/stores/cart.js'
 
 defineOptions({ name: 'AppNavbar' })
 

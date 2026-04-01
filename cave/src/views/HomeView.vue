@@ -539,7 +539,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useCartStore } from '@/stores/cart'
+import { useCartStore } from '@/stores/cart.js'
 
 const router    = useRouter()
 const cartStore = useCartStore()

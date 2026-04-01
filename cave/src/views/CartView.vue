@@ -343,9 +343,9 @@
           >
             <!-- Fond thème -->
             <div class="relative h-52 overflow-hidden">
-              <img :src="activeTheme.bgImage" alt=""
+              <img v-if="activeTheme" :src="activeTheme.bgImage" alt=""
                    class="absolute inset-0 w-full h-full object-cover" />
-              <div class="absolute inset-0" :class="activeTheme.overlay" />
+              <div v-if="activeTheme" class="absolute inset-0" :class="activeTheme.overlay" />
               <div class="absolute inset-0 opacity-[0.06]"
                    style="background-image:url('data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22><filter id=%22n%22><feTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/><feColorMatrix type=%22saturate%22 values=%220%22/></filter><rect width=%22200%22 height=%22200%22 filter=%22url(%23n)%22/></svg>')" />
 
@@ -369,7 +369,7 @@
               </div>
 
               <!-- Thème icône décoratif -->
-              <div class="absolute bottom-4 right-5 text-4xl opacity-30">
+              <div v-if="activeTheme" class="absolute bottom-4 right-5 text-4xl opacity-30">
                 {{ activeTheme.icon }}
               </div>
             </div>
