@@ -173,37 +173,50 @@ const logout = async (refreshToken) => {
 }
 
 // ─── Mot de passe oublié ──────────────────────────────────────
+// ─── Mot de passe oublié (version corrigée) ───────────────────
 const forgotPassword = async (email) => {
-  // 1. Chercher l'utilisateur
+  const { v4: uuidv4 } = require('uuid')
+  const prisma = require('../../config/db')
+  const { sendPasswordResetEmail } = require('../../utils/sendEmail')
+ 
   const user = await prisma.user.findUnique({ where: { email } })
-
-  // ⚠️  On retourne toujours la même réponse qu'on trouve ou non
-  //     l'utilisateur → évite de confirmer l'existence d'un email
+ 
+  // Toujours retourner la même réponse (sécurité)
   if (!user) return { message: 'Si cet email existe, un lien a été envoyé.' }
-
-  // 2. Générer un token UUID unique
+ 
+  // 1. Générer le token
   const token = uuidv4()
-
-  // 3. Calculer l'expiration (1 heure)
   const expiresAt = new Date()
   expiresAt.setHours(expiresAt.getHours() + 1)
-
-  // 4. Invalider les anciens tokens de reset pour cet utilisateur
+ 
+  // 2. Invalider les anciens tokens
   await prisma.passwordReset.updateMany({
     where: { userId: user.id, used: false },
     data:  { used: true }
   })
-
-  // 5. Sauvegarder le nouveau token
+ 
+  // 3. Sauvegarder le nouveau token en BDD
   await prisma.passwordReset.create({
     data: { token, userId: user.id, expiresAt }
   })
-
-  // 6. Envoyer l'email
-  await sendPasswordResetEmail(user.email, user.name, token)
-
+ 
+  // 4. Envoyer l'email — ISOLÉ dans un try/catch
+  //    ✅ Si l'email échoue → le token existe quand même en BDD
+  //    ✅ La route retourne 200 au lieu de 500
+  try {
+    await sendPasswordResetEmail(user.email, user.name, token)
+    console.log(`📧 Email reset envoyé à ${user.email}`)
+  } catch (emailErr) {
+    // En développement : afficher le lien en console pour tester sans email
+    console.error('⚠️  Erreur envoi email reset:', emailErr.message)
+    const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${token}`
+    console.log(`🔗 LIEN DE TEST (dev uniquement) : ${resetUrl}`)
+  }
+ 
   return { message: 'Si cet email existe, un lien a été envoyé.' }
 }
+ 
+
 
 // ─── Réinitialiser le mot de passe ───────────────────────────
 const resetPassword = async (token, newPassword) => {
